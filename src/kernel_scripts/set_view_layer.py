@@ -10,6 +10,30 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
+# DEV-1542: lo que este tool ocultó en la activación anterior (nombres de
+# objetos y collections). El .blend se abre una sola vez por plan, así que
+# con DRY y luego SWEATY las gotas que DRY excluye quedaban ocultas y el
+# render SWEATY salía seco. Antes de aplicar el view layer nuevo se revierte
+# solo lo que ocultó este tool; lo que el artista ocultó a mano no se toca.
+_HIDDEN_BY_TOOL: dict[str, set[str]] = {"objects": set(), "collections": set()}
+
+
+def _restore_previous_hides(bpy: Any) -> int:
+    restored = 0
+    for name in _HIDDEN_BY_TOOL["objects"]:
+        obj = bpy.data.objects.get(name)
+        if obj is not None and obj.hide_render:
+            obj.hide_render = False
+            restored += 1
+    for name in _HIDDEN_BY_TOOL["collections"]:
+        coll = bpy.data.collections.get(name)
+        if coll is not None and coll.hide_render:
+            coll.hide_render = False
+            restored += 1
+    _HIDDEN_BY_TOOL["objects"].clear()
+    _HIDDEN_BY_TOOL["collections"].clear()
+    return restored
+
 
 def run_set_active_view_layer(
     *,
@@ -74,6 +98,7 @@ def run_set_active_view_layer(
         previous = None
 
     target_vl = blender_scene.view_layers[view_layer_name]
+    restored = _restore_previous_hides(bpy)
 
     # 3. Activar el view layer.
     # En Blender 5.x view_layers es una colección sin atributo .active asignable.
@@ -116,6 +141,8 @@ def run_set_active_view_layer(
     # planes, vía la regla "activar PRIMERO el view layer"). Ahora solo
     # propagamos la exclusión hacia abajo (ocultar) — lo que ya estaba
     # visible se deja intacto, y lo que el artista ocultó se queda oculto.
+    # DEV-1542: la única excepción es lo que ocultó la activación anterior de
+    # este mismo tool, que se revierte arriba (_restore_previous_hides).
     collections_hidden = []
     collections_shown = []
     objects_hidden_count = 0
@@ -144,7 +171,9 @@ def run_set_active_view_layer(
         try:
             if getattr(obj, "type", None) in _PROTECTED_OBJ_TYPES:
                 return
-            obj.hide_render = True
+            if not obj.hide_render:
+                obj.hide_render = True
+                _HIDDEN_BY_TOOL["objects"].add(obj.name)
             objects_hidden_count += 1
         except Exception as _e:  # noqa: BLE001
             objects_errored.append(f"{getattr(obj, 'name', '?')}: {_e}")
@@ -160,7 +189,9 @@ def run_set_active_view_layer(
         coll = lc.collection
         if effective_excluded:
             try:
-                coll.hide_render = True
+                if not coll.hide_render:
+                    coll.hide_render = True
+                    _HIDDEN_BY_TOOL["collections"].add(coll.name)
                 collections_hidden.append(coll.name)
             except AttributeError:
                 pass
@@ -209,6 +240,7 @@ def run_set_active_view_layer(
         "collections_shown": collections_shown,
         "objects_hidden_count": objects_hidden_count,
         "objects_errored": objects_errored,
+        "restored_from_previous": restored,
         "success": True,
     }
 
