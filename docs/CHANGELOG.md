@@ -31,7 +31,7 @@ Kernel Renders en Linear antes de la clave `KER3`.
 
 ## 2026-11-30 — 0.8.3: seco y sudado en el mismo plan
 
-**Tipo:** fix · **PR:** por confirmar · **Tickets:** DEV-1542
+**Tipo:** fix · **PR:** #37 · **Tickets:** DEV-1542
 
 Con DRY y SWEATY en el mismo plan, el render SWEATY salía seco. El `.blend` se abre
 una sola vez por plan y `set_active_view_layer` oculta (`hide_render`) lo que el view
@@ -39,7 +39,7 @@ layer excluye, sin volver a mostrarlo nunca; al activar DRY se ocultaban las got
 seguían ocultas en SWEATY. Dependía del orden que armaba la IA, por eso "a veces"
 pasaba. Ahora cada activación revierte solo lo que ocultó la anterior; lo que el
 artista ocultó a mano sigue oculto. Con la escena del ticket, en los dos órdenes, cada
-render queda igual al de su view layer solo.
+render queda igual al de su view layer solo; en un job real DRY → SWEATY el sudado sale con gotas.
 
 ## 2026-11-18 — 0.8.2: el compositor recibe los pases del view layer
 
