@@ -1,4 +1,4 @@
-# Kernel Renders Agent 0.8.2
+# Kernel Renders Agent 0.8.3
 
 Servicio Python que corre en las PCs con GPU de **Kernel Renders** (plataforma
 interna de CGI de Beyond Design): ejecuta renders de Blender headless y
@@ -189,7 +189,9 @@ Fuera de Blender: `export_psd` (psd-tools), `uv_retexture` (UV Lab V1) y
   nunca se guarda) y falla listando las variantes disponibles si el objeto, el
   slot o el material no existen. Un solo paso cubre todos los renders del plan.
 - `set_active_view_layer` nunca fuerza visibles los objetos que se ocultaron a
-  mano.
+  mano. Desde 0.8.3 (DEV-1542), al cambiar de view layer en el mismo plan sí
+  revierte lo que ocultó la activación anterior: con DRY y luego SWEATY, las gotas
+  que DRY excluye vuelven a salir en el render SWEATY.
 
 **Componentes y variantes de material** (KER3-45): el mismo probe de Blender que
 lee view layers, cámaras y fotogramas (`scene_metadata.py`) añade `collection` y
@@ -325,7 +327,7 @@ Todo cambio funcional del agente lleva **bump de versión + tag**:
 2. Tras el merge: `git tag -a agent-vX.Y.Z -m "descripción"` y `git push origin agent-vX.Y.Z`.
 3. Avisa a quien opere agentes (Moy) que ejecute `git pull` + `pip install -e .` y reinicie.
 
-Tags actuales: `agent-v0.2.0` … `agent-v0.8.1` (`agent-v0.8.2` tras el merge de DEV-1358). No hay CI ni GitHub Releases
+Tags actuales: `agent-v0.2.0` … `agent-v0.8.2` (`agent-v0.8.3` tras el merge de DEV-1542). No hay CI ni GitHub Releases
 automatizados. Los cambios solo de docs no llevan bump.
 
 ## Revocar acceso
